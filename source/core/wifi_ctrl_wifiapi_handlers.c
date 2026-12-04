@@ -743,16 +743,18 @@ void process_wifiapi_command(char *command, unsigned int len)
             sprintf(buff, "%s: failed to open file '%s'", args[0], args[2]);
             goto publish;
         }
-
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before fstat json\n", __func__, __LINE__);
         if (fstat(fileno(json_file), &st) != 0 || !S_ISREG(st.st_mode)) {
             snprintf(buff, sizeof(buff), "%s: invalid input file type '%s'", args[0], args[2]);
             fclose(json_file);
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR json file close\n", __func__, __LINE__);
             goto publish;
         }
-
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before st st size\n", __func__, __LINE__);
         if (st.st_size <= 0) {
             snprintf(buff, sizeof(buff), "%s: invalid content size (%ld). file '%s'", args[0], (long)st.st_size, args[2]);
             fclose(json_file);
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR json file close again\n", __func__, __LINE__);
             goto publish;
         }
 
@@ -766,12 +768,14 @@ void process_wifiapi_command(char *command, unsigned int len)
 
         bytes_read = fread(raw,1, (size_t)st.st_size, json_file);
         fclose(json_file);
+	wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before bytes read condition\n", __func__, __LINE__);
         if (bytes_read != (size_t)st.st_size) {
             snprintf(buff, sizeof(buff), "%s: failed to read complete file '%s'", args[0], args[2]);
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR bytes read condition\n", __func__, __LINE__);
             goto publish;
         }
         raw[bytes_read] = '\0';
-
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR after bytes read condition\n", __func__, __LINE__);
         //webconfig decode
         config = &ctrl->webconfig;
 
@@ -833,16 +837,18 @@ void process_wifiapi_command(char *command, unsigned int len)
             sprintf(buff, "%s: failed to open file '%s'", args[0], args[2]);
             goto publish;
         }
-
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before fstat again\n", __func__, __LINE__);
         if (fstat(fileno(json_file), &st) != 0 || !S_ISREG(st.st_mode)) {
             snprintf(buff, sizeof(buff), "%s: invalid input file type '%s'", args[0], args[2]);
             fclose(json_file);
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR json file close 3rd time\n", __func__, __LINE__);
             goto publish;
         }
-
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before st st size again\n", __func__, __LINE__);
         if (st.st_size <= 0) {
             snprintf(buff, sizeof(buff), "%s: invalid content size (%ld). file '%s'", args[0], (long)st.st_size, args[2]);
             fclose(json_file);
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR json file close 4th time\n", __func__, __LINE__);
             goto publish;
         }
 
@@ -856,12 +862,14 @@ void process_wifiapi_command(char *command, unsigned int len)
 
         bytes_read = fread(raw, 1, (size_t)st.st_size, json_file);
         fclose(json_file);
+	wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before bytes read again\n", __func__, __LINE__);
         if (bytes_read != (size_t)st.st_size) {
             snprintf(buff, sizeof(buff), "%s: failed to read complete file '%s'", args[0], args[2]);
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR bytes read again\n", __func__, __LINE__);
             goto publish;
         }
         raw[bytes_read] = '\0';
-
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR after bytes read again\n", __func__, __LINE__);
         //webconfig decode
         config = &ctrl->webconfig;
 
@@ -1024,7 +1032,7 @@ void process_wifiapi_command(char *command, unsigned int len)
             if (idx >= sizeof(buff)) goto publish;
         }
     }
-
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR EXIT without publish\n", __func__, __LINE__);
 publish:
     ctrl->wifiapi.result = buff;
     wifiapi_result_publish();
@@ -1034,5 +1042,6 @@ publish:
     webconfig_data_free(data);
     free(data);
     data = NULL;
+    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR EXIT with publish\n", __func__, __LINE__);
     return;
 }

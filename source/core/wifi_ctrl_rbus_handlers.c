@@ -2536,6 +2536,7 @@ static void frame_802_11_injector_Handler(char *event_name, bus_data_prop_t *p_d
     memset(&frame_data, 0, sizeof(frame_data));
 
     wifi_util_dbg_print(WIFI_CTRL, "%s:%d Recvd Event\n", __func__, __LINE__);
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR ENTER\n", __func__, __LINE__);
 
     if (p_data->value.data_type != bus_data_type_bytes) {
         wifi_util_error_print(WIFI_CTRL, "%s:%d: event:%s Unsupported data type:%x\n", __func__,
@@ -2550,25 +2551,31 @@ static void frame_802_11_injector_Handler(char *event_name, bus_data_prop_t *p_d
         size_t frame_hdr_len = sizeof(frame_data_t) - MAX_FRAME_SZ;
         size_t payload_len;
 
+	wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before len < frame hdr len\n", __func__, __LINE__);
         if (len < frame_hdr_len) {
             wifi_util_error_print(WIFI_CTRL, "%s:%d invalid frame blob len:%u\n", 
                 __func__, __LINE__, len);
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR len < frame hdr len\n", __func__, __LINE__);
             return;
         }
 
+	wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before MAX_FRAME SZ\n", __func__, __LINE__);
         if (data_ptr->frame.len > MAX_FRAME_SZ) {
             wifi_util_error_print(WIFI_CTRL, "%s:%d frame.len too large:%u\n", 
                 __func__, __LINE__, data_ptr->frame.len);
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR MAX FRAME SZ\n", __func__, __LINE__);
             return;
         }
 
         payload_len = len - frame_hdr_len;
+	wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before payload len\n", __func__, __LINE__);
         if ((size_t)data_ptr->frame.len > payload_len) {
             wifi_util_error_print(WIFI_CTRL, "%s:%d frame.len:%u exceeds payload:%zu\n", 
                 __func__, __LINE__, data_ptr->frame.len, payload_len);
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR payload len\n", __func__, __LINE__);
             return;
         }
-
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR after payload len\n", __func__, __LINE__);
         memcpy((uint8_t *)&frame_data.frame.sta_mac, (uint8_t *)&data_ptr->frame.sta_mac,
             sizeof(mac_address_t));
         frame_data.frame.ap_index = data_ptr->frame.ap_index;
@@ -2600,6 +2607,7 @@ static void frame_802_11_injector_Handler(char *event_name, bus_data_prop_t *p_d
 #endif
 #endif
     }
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR EXIT\n", __func__, __LINE__);
 }
 
 static void wps_test_event_receive_handler(char *event_name, bus_data_prop_t *p_data, void *userData)
