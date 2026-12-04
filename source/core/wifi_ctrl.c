@@ -430,14 +430,17 @@ unsigned int get_Uptime(void)
     FILE *fp = NULL;
     unsigned int upSecs = 0;
 
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR ENTER\n", __FUNCTION__, __LINE__);
     fp = popen("/bin/cat /proc/uptime", "r");
     if (fp != NULL) {
         if (fscanf(fp, "%u", &upSecs) != 1) {
             wifi_util_error_print(WIFI_CTRL,"%s : failed to read uptime\n", __FUNCTION__);
         }
         wifi_util_dbg_print(WIFI_CTRL,"%s : upSecs=%u ......\n", __FUNCTION__, upSecs);
+	wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR befor close\n", __FUNCTION__, __LINE__);
         pclose(fp);
     }
+    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR EXIT\n", __FUNCTION__, __LINE__);
     return upSecs;
 }
 

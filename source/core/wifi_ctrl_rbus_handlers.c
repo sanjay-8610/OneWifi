@@ -2537,9 +2537,11 @@ static void frame_802_11_injector_Handler(char *event_name, bus_data_prop_t *p_d
 
     wifi_util_dbg_print(WIFI_CTRL, "%s:%d Recvd Event\n", __func__, __LINE__);
 
+    wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR ENTER \n", __func__, __LINE__);
     if ((p_data == NULL) || (p_data->value.data_type != bus_data_type_bytes)) {
         wifi_util_error_print(WIFI_CTRL, "%s:%d: event:%s NULL payload or Unsupported data type\n", __func__,
             __LINE__, event_name);
+	wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR pdata NULL condition \n", __func__, __LINE__);
         return;
     }
 
@@ -2578,6 +2580,7 @@ static void frame_802_11_injector_Handler(char *event_name, bus_data_prop_t *p_d
 #endif
 #endif
     }
+    wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR EXIT \n", __func__, __LINE__);
 }
 
 static void wps_test_event_receive_handler(char *event_name, bus_data_prop_t *p_data, void *userData)
@@ -4479,6 +4482,8 @@ bus_error_t get_client_assoc_request_multi(char const* methodName, bus_data_prop
     pTmp = inParams->value.raw_data.bytes;
     len = inParams->value.raw_data_len;
 
+    wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR ENTER \n", __func__, __LINE__);
+
     if(pTmp == NULL || inParams->value.data_type != bus_data_type_bytes) {
         wifi_util_error_print(WIFI_CTRL,"%s:%d object not found:0x%x for vap_index:\r\n",
             __func__, __LINE__, inParams->value.data_type);
@@ -4489,6 +4494,7 @@ bus_error_t get_client_assoc_request_multi(char const* methodName, bus_data_prop
         wifi_util_error_print(WIFI_CTRL,
             "%s:%d invalid input length %u for client assoc request, expected %u\r\n",
             __func__, __LINE__, len, sizeof(mac_addr));
+	wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR len condtion \n", __func__, __LINE__);
         return bus_error_invalid_input;
     }
 
@@ -4549,6 +4555,7 @@ bus_error_t get_client_assoc_request_multi(char const* methodName, bus_data_prop
     if (outParams->value.raw_data.bytes == NULL) {
         wifi_util_info_print(WIFI_CTRL, "%s %d output bytes were NULL\n", __func__, __LINE__);
     }
+    wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR EXIT \n", __func__, __LINE__);
     return bus_error_success;
 }
 
@@ -4560,6 +4567,7 @@ bus_error_t send_action_frame(char *name, raw_data_t *p_data, bus_user_data_t *u
     unsigned int idx = 0;
     int ret;
     unsigned int num_of_radios = getNumberRadios();
+wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR ENTER \n", __func__, __LINE__);
 
     if (!name) {
         wifi_util_error_print(WIFI_CTRL, "%s:%d property name is not found\r\n", __FUNCTION__,
@@ -4570,12 +4578,14 @@ bus_error_t send_action_frame(char *name, raw_data_t *p_data, bus_user_data_t *u
     if (p_data == NULL) {
         wifi_util_error_print(WIFI_CTRL, "%s:%d: event:%s NULL payload\n",
             __func__, __LINE__, name);
+	wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR pdata NULL condition \n", __func__, __LINE__);
         return bus_error_invalid_input;
     }
 
     if ((p_data->data_type != bus_data_type_bytes)) {
         wifi_util_error_print(WIFI_CTRL, "%s:%d wrong bus data_type:%x\n", __func__, __LINE__,
             p_data->data_type);
+	wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR pdata type condition \n", __func__, __LINE__);
         return bus_error_invalid_input;
     }
 
@@ -4583,6 +4593,7 @@ bus_error_t send_action_frame(char *name, raw_data_t *p_data, bus_user_data_t *u
     if (pTmp == NULL) {
         wifi_util_error_print(WIFI_CTRL, "%s:%d: event:%s NULL payload\n",
             __func__, __LINE__, name);
+	wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR pTMP null condition \n", __func__, __LINE__);
         return bus_error_invalid_input;
     }
 
@@ -4596,12 +4607,13 @@ bus_error_t send_action_frame(char *name, raw_data_t *p_data, bus_user_data_t *u
     if (len <= sizeof(action_frame_params_t) ||
          len - sizeof(action_frame_params_t) > MAX_FRAME_SZ) {
         wifi_util_error_print(WIFI_CTRL, "%s:%d invalid frame payload len:%u\r\n", __func__, __LINE__, len);
+	wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR len is less than action \n", __func__, __LINE__);
         return bus_error_invalid_input;
     }
 
     push_event_to_ctrl_queue((char *)pTmp, len, wifi_event_type_command,
         wifi_event_type_send_action_frame, NULL);
-
+wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR EXIT \n", __func__, __LINE__);
     return bus_error_success;
 }
 

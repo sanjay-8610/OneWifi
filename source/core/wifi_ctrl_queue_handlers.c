@@ -362,6 +362,7 @@ static wifi_anqp_node_t* convert_frame_data_to_anqp(int ap_index, mac_address_t 
 {
     char macStr[MAC_STR_LEN];
     memset(macStr,0,sizeof(macStr));
+    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR ENTER\n", __FUNCTION__, __LINE__);
     if(sta){
         snprintf(macStr, MAC_STR_LEN, "%02hhx:%02hhx:%02hhx:%02hhx:%02hhx:%02hhx",
              sta[0], sta[1], sta[2], sta[3], sta[4], sta[5]);
@@ -398,22 +399,29 @@ static wifi_anqp_node_t* convert_frame_data_to_anqp(int ap_index, mac_address_t 
 
     while (buff < (attrib+len))
     {
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR buff < attrib loop\n", __FUNCTION__, __LINE__);
         if ((size_t)(end - buff) < sizeof(wifi_anqp_element_format_t)) {
             wifi_util_dbg_print(WIFI_CTRL, "%s:%d: Unable to parse ANQP element\n", __func__, __LINE__);
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR end - buff condition\n", __FUNCTION__, __LINE__);
             break;
         }
         anqp_info = (wifi_anqp_element_format_t *)buff;
-
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before anqp infor len\n", __FUNCTION__, __LINE__);
         if (anqp_info->len > (size_t)(end - buff) - sizeof(wifi_anqp_element_format_t)) {
             wifi_util_dbg_print(WIFI_CTRL, "%s:%d: Unable to parse ANQP element\n", __func__, __LINE__);
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR anqp info len\n", __FUNCTION__, __LINE__);
             break;
         }
+
+	wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before anqp info id \n", __FUNCTION__, __LINE__);
 
         if (anqp_info->info_id == wifi_anqp_element_name_vendor_specific)
         {
             anqp_hs_2_info = (wifi_hs_2_anqp_element_format_t *)buff;
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR anqp info id condition\n", __FUNCTION__, __LINE__);
             if (anqp_hs_2_info->len < ANQP_HS2_MIN_LEN) {
                 wifi_util_dbg_print(WIFI_CTRL, "%s:%d: Unable to parse HS2.0 element\n", __func__, __LINE__);
+		wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR anqp hs 2 info condition\n", __FUNCTION__, __LINE__);
                 break;
             }
 
@@ -426,8 +434,11 @@ static wifi_anqp_node_t* convert_frame_data_to_anqp(int ap_index, mac_address_t 
             anqp_hs_2_queries_len = anqp_hs_2_info->len - 6;//wifi_oui(3) + Type(1) + SubType(1) + Reserved (1)
             query_list_hs_id = anqp_hs_2_info->payload;
 
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before anqp hs 2 queries loop\n", __FUNCTION__, __LINE__);
             while (anqp_hs_2_queries_len > 0) {
+		    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR anqp hs2 query loop\n", __FUNCTION__, __LINE__);
                 if (query_list_hs_id >= end) {
+			wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR query list hs id condition\n", __FUNCTION__, __LINE__);
                     break;
                 }
 
@@ -462,17 +473,21 @@ static wifi_anqp_node_t* convert_frame_data_to_anqp(int ap_index, mac_address_t 
         }
         else if (anqp_info->info_id == wifi_anqp_element_name_query_list)
         {
+		wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before else if anqp info len\n", __FUNCTION__, __LINE__);
             if (anqp_info->len % sizeof(unsigned short) != 0) {
                 wifi_util_dbg_print(WIFI_CTRL, "%s:%d: Unable to parse ANQP query list\n", __func__, __LINE__);
+		wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR else if anqp info len cond\n", __FUNCTION__, __LINE__);
                 break;
             }
             anqp_queries_len = anqp_info->len;
 
             query_list_id = (unsigned short *)anqp_info->info;
-
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR else if before while anqp query len\n", __FUNCTION__, __LINE__);
             while (anqp_queries_len > 0)
             {
+		    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR anqp query loop \n", __FUNCTION__, __LINE__);
                 if ((size_t)(end - (unsigned char *)query_list_id) < sizeof(unsigned short)) {
+			wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR end - condition\n", __FUNCTION__, __LINE__);
                     break;
                 }
 
@@ -505,6 +520,7 @@ static wifi_anqp_node_t* convert_frame_data_to_anqp(int ap_index, mac_address_t 
             }
 
             buff += sizeof(wifi_anqp_element_format_t) + anqp_info->len;
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR end of else if after buff +\n", __FUNCTION__, __LINE__);
         }
         else
         {
@@ -1516,6 +1532,7 @@ void kick_all_macs(int vap_index, int timeout, rdk_wifi_vap_info_t *rdk_vap_info
     size_t maclist_size = 2048;
     size_t offset = 0;
 
+    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR ENTER\n", __FUNCTION__, __LINE__);
     assoc_maclist = (char *)malloc(maclist_size);
     kick_details = (kick_details_t *)malloc(sizeof(kick_details_t));
 
@@ -1538,15 +1555,18 @@ void kick_all_macs(int vap_index, int timeout, rdk_wifi_vap_info_t *rdk_vap_info
     while (assoc_dev_data != NULL) {
         memset(mac_str, 0, sizeof(mac_addr_str_t));
         to_mac_str(assoc_dev_data->dev_stats.cli_MACAddress, mac_str);
-
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before handle acl operation condition\n", __FUNCTION__, __LINE__);
         if (handle_acl_operation(vap_index, mac_str, vap_info, rdk_vap_info, true) == RETURN_OK) {
             int written = snprintf(assoc_maclist + offset, maclist_size - offset, "%s,", mac_str);
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before written condition\n", __FUNCTION__, __LINE__);
             if (written > 0 && (size_t)written < (maclist_size - offset)) {
                 offset += written;
                 has_successful_operations = true;
+		wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR written > 0 condition\n", __FUNCTION__, __LINE__);
             } else {
                 wifi_util_error_print(WIFI_CTRL, "%s:%d maclist buffer truncated for vap %d\n",
                     __func__, __LINE__, vap_index);
+		wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR else part of written condition\n", __FUNCTION__, __LINE__);
                 break;
             }
         }
@@ -1564,6 +1584,7 @@ void kick_all_macs(int vap_index, int timeout, rdk_wifi_vap_info_t *rdk_vap_info
     wifi_util_dbg_print(WIFI_CTRL, "%s:%d Exit - vap %d, counter %d, config_change %s\n", __func__, __LINE__,
         vap_index, rdk_vap_info->kick_device_task_counter,
         rdk_vap_info->kick_device_config_change ? "TRUE" : "FALSE");
+    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR EXIT without cleanup\n", __FUNCTION__, __LINE__);
     return;
 
 cleanup:
@@ -1573,6 +1594,7 @@ cleanup:
     if (kick_details) {
         free(kick_details);
     }
+    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR EXIT in cleanup\n", __FUNCTION__, __LINE__);
 }
 
 void process_frame_drop_unenc_command_event(void *data)
@@ -4399,7 +4421,7 @@ void process_send_action_frame_command(void *data, unsigned int len)
 {
     action_frame_params_t *params;
     size_t frame_data_len;
-
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR ENTER\n", __FUNCTION__, __LINE__);
     if (data == NULL) {
         wifi_util_error_print(WIFI_CTRL, "%s:%d NUll data Pointer\n", __func__, __LINE__);
         return;
@@ -4412,19 +4434,23 @@ void process_send_action_frame_command(void *data, unsigned int len)
 
     params = (action_frame_params_t *)data;
     frame_data_len = (size_t)len - sizeof(action_frame_params_t);
+    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before frame len condition\n", __FUNCTION__, __LINE__);
     if (params->frame_len > frame_data_len) {
         wifi_util_info_print(WIFI_CTRL,
             "%s:%d Invalid frame length %u for payload size %u (total=%u, header=%u)\r\n",
             __func__, __LINE__, params->frame_len, frame_data_len, len, sizeof(action_frame_params_t));
+	wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR frame len condition\n", __FUNCTION__, __LINE__);
         return;
     }
-
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR after frame len condition\n", __FUNCTION__, __LINE__);
     unsigned int max_vaps = getNumberRadios() * MAX_NUM_VAP_PER_RADIO;
+    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before ap_index condition\n", __FUNCTION__, __LINE__);
     if (params->ap_index >= max_vaps) {
             wifi_util_error_print(WIFI_CTRL, "%s:%d Invalid ap_index %u (max %u)\n", __func__, __LINE__, params->ap_index, max_vaps);
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR ap index condition\n", __FUNCTION__, __LINE__);
             return;
     }
-
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR after ap index condition\n", __FUNCTION__, __LINE__);
     if (wifi_sendActionFrameExt(params->ap_index, params->dest_addr, params->frequency,
             params->wait_time_ms, params->frame_data, params->frame_len)) {
 
@@ -4435,7 +4461,7 @@ void process_send_action_frame_command(void *data, unsigned int len)
             params->wait_time_ms);
         return;
     }
-
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR EXIT\n", __FUNCTION__, __LINE__);
     return;
 }
 

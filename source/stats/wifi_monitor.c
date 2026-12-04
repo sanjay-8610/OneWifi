@@ -4843,6 +4843,7 @@ int device_associated(int ap_index, wifi_associated_dev_t *associated_dev)
     static const mac_address_t zero_mac = { 0 };
     char vap_name[32];
 
+    wifi_util_dbg_print(WIFI_MON, "%s:%d MAYUR ENTER\n", __func__, __LINE__);
     memset(&assoc_data, 0, sizeof(assoc_data));
     data = (wifi_monitor_data_t *)malloc(sizeof(wifi_monitor_data_t));
     if (data == NULL) {
@@ -4911,14 +4912,17 @@ int device_associated(int ap_index, wifi_associated_dev_t *associated_dev)
     }
 
     frame = &assoc_data.sta_data.msg_data;
+    wifi_util_dbg_print(WIFI_MON, "%s:%d MAYUR before frame len conditon \n", __func__, __LINE__);
     if ((frame->frame.len > ASSOC_REQ_MAC_HEADER_LEN) && (frame->frame.len <= MAX_FRAME_SZ)){
         parse_assoc_ies((uint8_t *)(frame->data + ASSOC_REQ_MAC_HEADER_LEN),
             (size_t)(frame->frame.len - ASSOC_REQ_MAC_HEADER_LEN), &assoc_data);
+	 wifi_util_dbg_print(WIFI_MON, "%s:%d MAYUR frame len conditon if part\n", __func__, __LINE__);
     } else {
         wifi_util_dbg_print(WIFI_MON, "%s:%d Cannot parse assoc ies: frame len [%d] smaller than required header len [%d]\n",
             __func__, __LINE__, frame->frame.len, ASSOC_REQ_MAC_HEADER_LEN);
+	wifi_util_dbg_print(WIFI_MON, "%s:%d MAYUR frame len conditon else part\n", __func__, __LINE__);
     }
-
+wifi_util_dbg_print(WIFI_MON, "%s:%d MAYUR after frame len conditon \n", __func__, __LINE__);
     // Updating MLDAddr from STA MAC if MLD is enabled but MLDAddr is not populated.
     if (assoc_data.dev_stats.cli_MLDEnable &&
         memcmp(assoc_data.dev_stats.cli_MLDAddr, zero_mac, sizeof(mac_address_t)) == 0) {
@@ -4934,6 +4938,7 @@ int device_associated(int ap_index, wifi_associated_dev_t *associated_dev)
 
     free(data);
     data = NULL;
+    wifi_util_dbg_print(WIFI_MON, "%s:%d MAYUR EXIT\n", __func__, __LINE__);
     return 0;
 }
 static int new_chan_util_period = 0;
@@ -5398,7 +5403,7 @@ long get_sys_uptime()
      struct timeval polling_time = {0};
      time_t  time_gap = 0;
      gettimeofday(&polling_time, NULL);
-
+wifi_util_dbg_print(WIFI_MON, "%s:%d: MAYUR ENTER \n", __func__, __LINE__);
      if ((fp = fopen("/tmp/upload", "r")) == NULL) {
      /* Minimum LOG Interval we can set is 60 sec, just verify every 1 min any change in the LogInterval
         if any change in log_interval do the calculation and dump the VAP status */
@@ -5420,8 +5425,10 @@ long get_sys_uptime()
      /* /tmp is world-writable: accept only values within the same limits as the WiFi DB value */
      logInterval = atoi(buff);
      if ((logInterval < Min_LogInterval) || (logInterval > Max_LogInterval)) {
+	 wifi_util_dbg_print(WIFI_MON, "%s:%d: MAYUR loginterval condition \n", __func__, __LINE__);
          return readLogInterval();
      }
+     wifi_util_dbg_print(WIFI_MON, "%s:%d: MAYUR EXIT \n", __func__, __LINE__);
      return logInterval;
 }
 
