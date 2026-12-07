@@ -213,6 +213,7 @@ webconfig_error_t decode_anqp_object(const cJSON *anqp, wifi_interworking_t *int
     cJSON *subParam = NULL;
     UCHAR *next_pos = NULL;
 
+    wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR ENTER\n", __func__, __LINE__);
     cJSON *passPointStats = cJSON_CreateObject(); 
     cJSON *statsMainEntry = cJSON_AddObjectToObject(passPointStats, "PassPointStats");
     cJSON *statsList = cJSON_AddArrayToObject(statsMainEntry, "ANQPResponse");
@@ -250,11 +251,14 @@ webconfig_error_t decode_anqp_object(const cJSON *anqp, wifi_interworking_t *int
         strcpy((char*)next_pos, anqpParam->valuestring);
         next_pos += strlen(anqpParam->valuestring);
         anqpParam = cJSON_GetObjectItem(anqpEntry,"Name");
+	wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR before anqp NULL\n", __func__, __LINE__);
         if (anqpParam == NULL || (cJSON_IsString(anqpParam) == false)) {
             wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d: Invalid Venue name in ANQP entry\n", __func__, __LINE__);
             cJSON_Delete(passPointStats);
+	    wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR anqp is NULL\n", __func__, __LINE__);
             return webconfig_error_decode;
         }
+	wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR after anqp is NULL\n", __func__, __LINE__);
         if(strlen(anqpParam->valuestring) > 255){
             wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d: Venue name cannot be more than 255. Discarding Configuration\n", __func__, __LINE__);
 	    cJSON_Delete(passPointStats);
@@ -449,11 +453,14 @@ webconfig_error_t decode_anqp_object(const cJSON *anqp, wifi_interworking_t *int
                     authBuf->length = 1;
                     authBuf->val[0] = subParam_1->valuedouble;
                 } else {
+			wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR before valuestring is NULL\n", __func__, __LINE__);
                     if(subParam_1->valuestring == NULL){
                         wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d: Invalid AuthenticationParameter Value type. Expected string value. Discarding Configuration\n", __func__, __LINE__);
                         cJSON_Delete(passPointStats);
+			wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR valuestring is NULL\n", __func__, __LINE__);
                         return webconfig_error_auth_param;
                     }
+		    wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR after valuestring is NULL\n", __func__, __LINE__);
                     authStrLen = strlen(subParam_1->valuestring);
                     if((authStrLen != 2) && (authStrLen != 14)){
                         wifi_util_error_print(WIFI_WEBCONFIG, "%s:%d: Invalid EAP Value Length in NAIRealmANQPElement Data. Has to be 1 to 7 bytes Long. Discarding Configuration\n", __func__, __LINE__);
@@ -613,6 +620,7 @@ webconfig_error_t decode_anqp_object(const cJSON *anqp, wifi_interworking_t *int
 
     cJSON_PrintPreallocated(passPointStats, (char *)&interworking_info->anqp.passpointStats,sizeof(interworking_info->anqp.passpointStats), false);
     cJSON_Delete(passPointStats);
+    wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR EXIT\n", __func__, __LINE__);
     return webconfig_error_none;
 }
 
@@ -1702,7 +1710,7 @@ webconfig_error_t decode_vap_common_object(const cJSON *vap, wifi_vap_info_t *va
     bool connected_value = false;
     bool mdu_value = false, intval = false;
     char *extra_vendor_ies = NULL;
-
+wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR ENTER\n", __func__, __LINE__);
     // VAP Name
     decode_param_string(vap, "VapName", param);
     strcpy(vap_info->vap_name, param->valuestring);
@@ -1727,12 +1735,15 @@ webconfig_error_t decode_vap_common_object(const cJSON *vap, wifi_vap_info_t *va
 
     // Bridge Name
     decode_param_allow_empty_string(vap, "BridgeName", param);
+    wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR before bridge name\n", __func__, __LINE__);
     if (param != NULL && param->valuestring != NULL) {
         snprintf(vap_info->bridge_name, WIFI_BRIDGE_NAME_LEN, "%s", param->valuestring);
+	wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR bridge name\n", __func__, __LINE__);
     } else {
         vap_info->bridge_name[0] = '\0';
+	wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR else part of bridge name\n", __func__, __LINE__);
     }
-
+wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR after bridge name\n", __func__, __LINE__);
     //Repurposed Bridge Name
     decode_param_allow_optional_string(vap, "RepurposedBridgeName", param);
     if (param != NULL && param->valuestring != NULL) {
@@ -1899,17 +1910,21 @@ webconfig_error_t decode_vap_common_object(const cJSON *vap, wifi_vap_info_t *va
     vap_info->u.bss_info.wps.enable = (param->type & cJSON_True) ? true : false;
 
     // wpsConfigMethodsEnabled
+    wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR before wps config\n", __func__, __LINE__);
     if (strstr(vap_info->vap_name, "private") != NULL) {
         decode_param_integer(vap, "WpsConfigMethodsEnabled", param);
         vap_info->u.bss_info.wps.methods = param->valuedouble;
         // WpsConfigPin
         decode_param_allow_empty_string(vap, "WpsConfigPin", param);
         snprintf(vap_info->u.bss_info.wps.pin, sizeof(vap_info->u.bss_info.wps.pin), "%s", param->valuestring);
+	wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR wps config\n", __func__, __LINE__);
     }
+    wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR after wps config\n", __func__, __LINE__);
     // BeaconRateCtl
+    wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR before beacon rate ctl\n", __func__, __LINE__);
     decode_param_string(vap, "BeaconRateCtl", param);
     snprintf(vap_info->u.bss_info.beaconRateCtl, sizeof(vap_info->u.bss_info.beaconRateCtl), "%s", param->valuestring);
-
+wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR after beacon rate ctl\n", __func__, __LINE__);
     // connected_building_enabled params
     decode_param_allow_empty_bool(vap, "Connected_building_enabled", param, connected_value);
     if (!connected_value) {
@@ -1949,7 +1964,7 @@ webconfig_error_t decode_vap_common_object(const cJSON *vap, wifi_vap_info_t *va
         }
         vap_info->u.bss_info.vendor_elements_len = i;
     }
-
+wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR EXIT\n", __func__, __LINE__);
     return webconfig_error_none;
 }
 
@@ -2809,16 +2824,19 @@ webconfig_error_t decode_radio_setup_object(const cJSON *obj_radio_setup, rdk_wi
 {
     const cJSON  *param, *obj, *obj_array;
     unsigned int i;
-
+wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR ENTER\n", __func__, __LINE__);
     decode_param_integer(obj_radio_setup, "RadioIndex", param);
     vap_map->radio_index = param->valuedouble;
 
     decode_param_array(obj_radio_setup, "VapMap", obj_array);
 
     vap_map->num_vaps = cJSON_GetArraySize(obj_array);
+    wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR before max num vap\n", __func__, __LINE__);
     if (vap_map->num_vaps > MAX_NUM_VAP_PER_RADIO) {
+	    wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR max num vap\n", __func__, __LINE__);
         return webconfig_error_decode;
     }
+    wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR after max num vap\n", __func__, __LINE__);
     for (i = 0; i < vap_map->num_vaps; i++) {
         obj = cJSON_GetArrayItem(obj_array, i);
 
@@ -2831,7 +2849,7 @@ webconfig_error_t decode_radio_setup_object(const cJSON *obj_radio_setup, rdk_wi
         decode_param_integer(obj, "VapIndex", param);
         vap_map->rdk_vap_array[i].vap_index = param->valuedouble;
     }
-
+wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR EXIT\n", __func__, __LINE__);
     return webconfig_error_none;
 }
 
@@ -3054,7 +3072,7 @@ webconfig_error_t decode_radio_object(const cJSON *obj_radio, rdk_wifi_radio_t *
     wifi_countrycode_type_t country_code;
     wifi_operating_env_t operating_environment;
     UINT wifi_radio_channel;
-
+wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR ENTER\n", __func__, __LINE__);
     // WifiRadioSetup
     decode_param_object(obj_radio, "WifiRadioSetup", param);
     if (decode_radio_setup_object(param, &radio->vaps) != webconfig_error_none) {
@@ -3066,9 +3084,10 @@ webconfig_error_t decode_radio_object(const cJSON *obj_radio, rdk_wifi_radio_t *
     memset(radio_feat, 0, sizeof(wifi_radio_feature_param_t));
 
     // RadioName
+    wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR before radio name\n", __func__, __LINE__);
     decode_param_string(obj_radio, "RadioName", param);
     snprintf(radio->name, sizeof(radio->name), "%s", param->valuestring);
-
+wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR after radio name\n", __func__, __LINE__);
     // FreqBand
     decode_param_integer(obj_radio, "FreqBand", param);
     radio_info->band = param->valuedouble;
@@ -3386,6 +3405,7 @@ webconfig_error_t decode_radio_object(const cJSON *obj_radio, rdk_wifi_radio_t *
         wifi_util_error_print(WIFI_WEBCONFIG,
             "%s:%d Radio current operation class decoding failed\n", __func__, __LINE__);
     }
+    wifi_util_dbg_print(WIFI_WEBCONFIG," %s : %d MAYUR EXIT\n", __func__, __LINE__);
     return webconfig_error_none;
 }
 

@@ -660,15 +660,16 @@ bool wifi_set_param_string_value(void *obj_ins_context, char *param_name,
     wifi_util_info_print(WIFI_DMCLI, "%s:%d: param name:%s\n", __func__, __LINE__, param_name);
     DM_CHECK_NULL_WITH_RC(output_value, false);
     DM_CHECK_NULL_WITH_RC(output_value->buff, false);
-
+wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR ENTER\n", __func__, __LINE__);
     dml_global_default *p_global_def = (dml_global_default *)get_global_default_obj();
     if (p_global_def == NULL) {
         wifi_util_dbg_print(WIFI_DMCLI, "%s:%d Null pointerr get fail\n", __func__, __LINE__);
         return false;
     }
-
+wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR before x cisco com\n", __func__, __LINE__);
     if (STR_CMP(param_name, "X_CISCO_COM_RadioPower")) {
         snprintf(p_global_def->RadioPower, sizeof(p_global_def->RadioPower), "%s", output_value->buff);
+	wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR x cisco com\n", __func__, __LINE__);
     } else if (STR_CMP(param_name, "X_CISCO_COM_FactoryResetRadioAndAp")) {
         fprintf(stderr, "-- %s X_CISCO_COM_FactoryResetRadioAndAp %s\n", __func__,
             (char *)output_value->buff);
@@ -714,7 +715,8 @@ bool wifi_set_param_string_value(void *obj_ins_context, char *param_name,
             param_name);
         return false;
     }
-
+    wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR aftre x cisco com\n", __func__, __LINE__);
+wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR EXIT\n", __func__, __LINE__);
     return true;
 }
 
@@ -1507,17 +1509,19 @@ bool radio_set_param_string_value(void *obj_ins_context, char *param_name,
     } else if (STR_CMP(param_name, "Alias")) {
         dml_radio_default *dm_radio_default = get_radio_default_obj(radio_index);
         DM_CHECK_NULL_WITH_RC(dm_radio_default, false);
-
+wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR alias condition\n", __func__, __LINE__);
         if (STR_CMP(dm_radio_default->Alias, output_value->buff)) {
             return true;
         }
+	wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR before snprintf\n", __func__, __LINE__);
         snprintf(dm_radio_default->Alias, sizeof(dm_radio_default->Alias), "%s", output_value->buff);
+	wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR after snprintf\n", __func__, __LINE__);
     } else {
         wifi_util_info_print(WIFI_DMCLI, "%s:%d: unsupported param name:%s\n", __func__, __LINE__,
             param_name);
         return false;
     }
-
+wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR EXIT\n", __func__, __LINE__);
     return true;
 }
 
@@ -4966,7 +4970,7 @@ bool interworking_serv_set_param_string_value(void *obj_ins_context, char *param
         &((webconfig_dml_t *)get_webconfig_dml())->hal_cap.wifi_prop;
     uint32_t instance_number = convert_vap_name_to_index(p_wifi_prop, pcfg->vap_name) + 1;
     wifi_vap_info_t *p_dm_vap_info = (wifi_vap_info_t *)get_dml_cache_vap_info(instance_number - 1);
-
+wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR ENTER\n", __func__, __LINE__);
     if (p_dm_vap_info == NULL) {
         wifi_util_error_print(WIFI_DMCLI, "%s:%d Unable to get VAP info for instance_number:%d\n",
             __func__, __LINE__, instance_number);
@@ -4992,7 +4996,9 @@ bool interworking_serv_set_param_string_value(void *obj_ins_context, char *param
                     __LINE__, pcfg->vap_name);
                 return false;
             }
+	    wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR before snprintf anqpparam\n", __func__, __LINE__);
             snprintf((char *)p_dm_interworking_info->anqp.anqpParameters, sizeof(p_dm_interworking_info->anqp.anqpParameters), "%s", (char *)output_value->buff);
+	    wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR after anqp param\n", __func__, __LINE__);
             set_dml_cache_vap_config_changed(instance_number - 1);
             cJSON_Delete(p_root);
             wifi_util_info_print(WIFI_DMCLI, "%s:%d: interwoking serv param set success\n",
@@ -5003,7 +5009,7 @@ bool interworking_serv_set_param_string_value(void *obj_ins_context, char *param
             param_name);
         return false;
     }
-
+wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR EXIT\n", __func__, __LINE__);
     return true;
 }
 
@@ -5124,7 +5130,7 @@ bool passpoint_set_param_string_value(void *obj_ins_context, char *param_name,
         &((webconfig_dml_t *)get_webconfig_dml())->hal_cap.wifi_prop;
     uint32_t instance_number = convert_vap_name_to_index(p_wifi_prop, pcfg->vap_name) + 1;
     wifi_vap_info_t *p_dm_vap_info = (wifi_vap_info_t *)get_dml_cache_vap_info(instance_number - 1);
-
+wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR ENTER\n", __func__, __LINE__);
     if (p_dm_vap_info == NULL) {
         wifi_util_error_print(WIFI_DMCLI, "%s:%d Unable to get VAP info for instance_number:%d\n",
             __func__, __LINE__, instance_number);
@@ -5151,6 +5157,7 @@ bool passpoint_set_param_string_value(void *obj_ins_context, char *param_name,
                 return false;
             }
             snprintf((char *)p_dm_interworking_info->passpoint.hs2Parameters, sizeof(p_dm_interworking_info->passpoint.hs2Parameters), "%s", (char *)output_value->buff);
+	    wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR h2s param snprintf\n", __func__, __LINE__);
             set_dml_cache_vap_config_changed(instance_number - 1);
             cJSON_Delete(p_root);
             wifi_util_info_print(WIFI_DMCLI, "%s:%d: passpoint param set success\n", __func__,
@@ -5161,7 +5168,7 @@ bool passpoint_set_param_string_value(void *obj_ins_context, char *param_name,
             param_name);
         return false;
     }
-
+wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR EXIT\n", __func__, __LINE__);
     return true;
 }
 
@@ -5262,7 +5269,7 @@ bool pre_conn_ctrl_set_param_string_value(void *obj_ins_context, char *param_nam
     wifi_vap_info_t *vap_pcfg = (wifi_vap_info_t *)obj_ins_context;
 
     DM_CHECK_NULL_WITH_RC(vap_pcfg, false);
-
+wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR ENTER\n", __func__, __LINE__);
     wifi_platform_property_t *p_wifi_prop =
         &((webconfig_dml_t *)get_webconfig_dml())->hal_cap.wifi_prop;
     uint32_t instance_number = convert_vap_name_to_index(p_wifi_prop, vap_pcfg->vap_name) + 1;
@@ -5304,6 +5311,7 @@ bool pre_conn_ctrl_set_param_string_value(void *obj_ins_context, char *param_nam
             }
 
             snprintf(p_dm_pre_assoc->rssi_up_threshold, sizeof(p_dm_pre_assoc->rssi_up_threshold), "%s", p_input_str);
+	    wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR rssi up threshold snprintf\n", __func__, __LINE__);
         }
         set_dml_cache_vap_config_changed(instance_number - 1);
     } else if (STR_CMP(param_name, "SnrThreshold")) {
@@ -5459,6 +5467,7 @@ bool pre_conn_ctrl_set_param_string_value(void *obj_ins_context, char *param_nam
             STR_COPY(p_dm_pre_assoc->sixGOpInfoMinRate, "disabled");
         } else {
             snprintf(p_dm_pre_assoc->sixGOpInfoMinRate, sizeof(p_dm_pre_assoc->sixGOpInfoMinRate), "%s", p_input_str);
+	    wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR sixGOpinfominrate snprintf\n", __func__, __LINE__);
         }
         set_dml_cache_vap_config_changed(instance_number - 1);
     } else {
@@ -5466,7 +5475,7 @@ bool pre_conn_ctrl_set_param_string_value(void *obj_ins_context, char *param_nam
             param_name);
         return false;
     }
-
+wifi_util_dbg_print(WIFI_DMCLI, "%s:%d MAYUR EXIT\n", __func__, __LINE__);
     return true;
 }
 

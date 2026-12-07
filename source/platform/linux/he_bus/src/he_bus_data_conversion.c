@@ -560,7 +560,7 @@ he_bus_error_t process_bus_sub_event(he_bus_handle_t handle, int socket_fd, char
 {
     subscription_element_t *p_sub_data;
     sub_payload_data_t sub_recv_data;
-
+            he_bus_core_dbg_print("%s:%d MAYUR ENTER\r\n", __func__, __LINE__);
     if (handle == NULL || handle->root_element == NULL || p_obj_data == NULL ||
         p_obj_data->name_len == 0) {
         he_bus_core_error_print("%s:%d Node root element or object name is NULL - msg from:%s\r\n",
@@ -596,13 +596,17 @@ he_bus_error_t process_bus_sub_event(he_bus_handle_t handle, int socket_fd, char
             get_client_broadcast_fd(handle, comp_name, &socket_fd);
             p_sub_data->socket_fd = socket_fd;
             if (p_obj_data->data.data_type == he_bus_data_type_bytes) {
+		                he_bus_core_dbg_print("%s:%d MAYUR before raw data len\r\n", __func__, __LINE__);
                 if (p_obj_data->data.raw_data_len > sizeof(sub_payload_data_t)) {
                     ELM_UNLOCK(node->element_mutex);
                     he_bus_core_error_print("%s:%d wrong sub action raw data length:%u for %s\r\n",
                         __func__, __LINE__, p_obj_data->data.raw_data_len, p_obj_data->name);
+		                he_bus_core_dbg_print("%s:%d MAYUR raw data len\r\n", __func__,
+                __LINE__);
                     return he_bus_error_invalid_input;
                 }
-
+            he_bus_core_dbg_print("%s:%d MAYUR after raw data len\r\n", __func__,
+                __LINE__);
                 memcpy(&sub_recv_data, p_obj_data->data.raw_data.bytes,
                     p_obj_data->data.raw_data_len);
                 p_sub_data->action = sub_recv_data.action;
@@ -630,7 +634,8 @@ he_bus_error_t process_bus_sub_event(he_bus_handle_t handle, int socket_fd, char
         }
         ELM_UNLOCK(node->element_mutex);
     }
-
+            he_bus_core_dbg_print("%s:%d MAYUR EXIT\r\n", __func__,
+                __LINE__);
     return he_bus_error_success;
 }
 
