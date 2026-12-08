@@ -518,7 +518,7 @@ void callback_Wifi_Radio_Config(ovsdb_update_monitor_t *mon,
     wifi_radio_operationParam_t *l_radio_cfg = NULL;
     wifi_radio_feature_param_t *f_radio_cfg = NULL;
     wifi_rfc_dml_parameters_t *rfc_param = get_wifi_db_rfc_parameters();
-
+wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR ENTER\t",__func__, __LINE__);
     wifi_util_dbg_print(WIFI_DB,"%s:%d\n", __func__, __LINE__);
 
     if (dbwritten == false) {
@@ -658,6 +658,12 @@ void callback_Wifi_Radio_Config(ovsdb_update_monitor_t *mon,
         tmp = new_rec->secondary_channels_list;
         while ((ptr = strchr(tmp, ',')) != NULL)
         {
+		wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR before max num sec chan\t",__func__, __LINE__);
+            if (i >= MAXNUMSECONDARYCHANNELS){
+		    wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR max num sec chan\t",__func__, __LINE__);
+                break;
+	    }
+	    wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR after max num sec chan\t",__func__, __LINE__);
             ptr++;
             wifi_util_dbg_print(WIFI_DB,"%s:%d: Wifi_Radio_Config Secondary Channel list %d \t",__func__, __LINE__,atoi(tmp));
             l_radio_cfg->channelSecondary[i] = atoi(tmp);
@@ -670,6 +676,12 @@ void callback_Wifi_Radio_Config(ovsdb_update_monitor_t *mon,
         tmp = new_rec->amsdu_tid;
         while ((ptr = strchr(tmp, ',')) != NULL)
         {
+		wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR before max amsdu tid\t",__func__, __LINE__);
+            if (i >= MAX_AMSDU_TID){
+		    wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR max amsdu tid\t",__func__, __LINE__);
+                break;
+	    }
+	    wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR after max amsdu tid\t",__func__, __LINE__);
             ptr++;
             l_radio_cfg->amsduTid[i] = atoi(tmp);
             tmp = ptr;
@@ -689,6 +701,7 @@ void callback_Wifi_Radio_Config(ovsdb_update_monitor_t *mon,
         wifi_util_dbg_print(WIFI_DB,"%s:%d:Unknown\n", __func__, __LINE__);
     }
 
+    wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR EXIT\t",__func__, __LINE__);
     stop_wifi_sched_timer(index, ctrl, wifi_radio_sched);
 }
 
@@ -2300,7 +2313,7 @@ int wifidb_get_wifi_radio_config(int radio_index, wifi_radio_operationParam_t *c
     wifi_radio_operationParam_t *oper_radio = NULL;
     static bool is_bootup = TRUE;
     wifi_rfc_dml_parameters_t *rfc_param = get_wifi_db_rfc_parameters();
-
+wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR ENTER\t",__func__, __LINE__);
     if((config == NULL) || (convert_radio_to_name(radio_index,name)!=0))
     {
         wifidb_print("%s:%d Failed to Get Radio Config \n",__func__, __LINE__);
@@ -2450,6 +2463,12 @@ int wifidb_get_wifi_radio_config(int radio_index, wifi_radio_operationParam_t *c
     tmp = cfg->secondary_channels_list;
     while ((ptr = strchr(tmp, ',')) != NULL)
     {
+	    wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR before max num sec chan again\t",__func__, __LINE__);
+        if (i >= MAXNUMSECONDARYCHANNELS){
+		wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR max num sec chan\t",__func__, __LINE__);
+            break;
+	}
+	wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR after max num sec chan again\t",__func__, __LINE__);
         ptr++;
         wifi_util_dbg_print(WIFI_DB,"%s:%d: Wifi_Radio_Config Secondary Channel list %d \t",__func__, __LINE__,atoi(tmp));
         config->channelSecondary[i] = atoi(tmp);
@@ -2462,6 +2481,12 @@ int wifidb_get_wifi_radio_config(int radio_index, wifi_radio_operationParam_t *c
     tmp = cfg->amsdu_tid;
     while ((ptr = strchr(tmp, ',')) != NULL)
     {
+	    wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR before amsdu tid again\t",__func__, __LINE__);
+        if (i >= MAX_AMSDU_TID){
+wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR amsdu tid again\t",__func__, __LINE__);
+            break;
+	}
+	    wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR after amsdu tid\t",__func__, __LINE__);
         ptr++;
         config->amsduTid[i] = atoi(tmp);
         tmp = ptr;
@@ -2471,6 +2496,7 @@ int wifidb_get_wifi_radio_config(int radio_index, wifi_radio_operationParam_t *c
     wifi_util_dbg_print(WIFI_DB,"%s:%d: Wifi_Radio_Config data enabled=%d freq_band=%d auto_channel_enabled=%d channel=%d  channel_width=%d hw_mode=%d csa_beacon_count=%d country=%d operatingEnvironment=%d dcs_enabled=%d numSecondaryChannels=%d channelSecondary=%s dtim_period %d beacon_interval %d operating_class %d basic_data_transmit_rate %d operational_data_transmit_rate %d  fragmentation_threshold %d guard_interval %d transmit_power %d rts_threshold %d factory_reset_ssid = %d, radio_stats_measuring_rate = %d, radio_stats_measuring_interval = %d, cts_protection %d, obss_coex= %d, stbc_enable= %d, greenfield_enable= %d, user_control= %d, admin_control= %d,chan_util_threshold= %d, chan_util_selfheal_enable= %d, eco_power_down=%d DFSTimer:%d radarDetected:%s, amsduTid:[%d, %d, %d, %d, %d, %d, %d, %d]\n",__func__, __LINE__,config->enable,config->band,config->autoChannelEnabled,config->channel,config->channelWidth,config->variant,config->csa_beacon_count,config->countryCode,config->operatingEnvironment,config->DCSEnabled,config->numSecondaryChannels,cfg->secondary_channels_list,config->dtimPeriod,config->beaconInterval,config->operatingClass,config->basicDataTransmitRates,config->operationalDataTransmitRates,config->fragmentationThreshold,config->guardInterval,config->transmitPower,config->rtsThreshold,config->factoryResetSsid,config->radioStatsMeasuringInterval,config->radioStatsMeasuringInterval,config->ctsProtection,config->obssCoex,config->stbcEnable,config->greenFieldEnable,config->userControl,config->adminControl,config->chanUtilThreshold,config->chanUtilSelfHealEnable, config->EcoPowerDown, config->DFSTimer, config->radarDetected, config->amsduTid[0], config->amsduTid[1], config->amsduTid[2], config->amsduTid[3], config->amsduTid[4], config->amsduTid[5], config->amsduTid[6], config->amsduTid[7]);
     wifi_util_dbg_print(WIFI_DB, " %s:%d Wifi_Radio_Config data Tscan=%lu Nscan=%lu Tidle=%lu \n", __FUNCTION__, __LINE__, feat_config->OffChanTscanInMsec, feat_config->OffChanNscanInSec, feat_config->OffChanTidleInSec);
     free(cfg);
+    wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR EXIT\t",__func__, __LINE__);
     return RETURN_OK;
 }
 
@@ -2821,7 +2847,7 @@ extern const char* get_passpoint_json_by_vap_name(const char* vap_name);
 extern const char* get_anqp_json_by_vap_name(const char* vap_name);
 extern void reset_passpoint_json(const char* vap_name);
 extern void reset_anqp_json(const char* vap_name);
-extern int get_wifi_last_reboot_reason_psm_value(char *last_reboot_reason);
+extern int get_wifi_last_reboot_reason_psm_value(char *last_reboot_reason, size_t len);
 
 void wifidb_reset_macfilter_hashmap()
 {
@@ -2871,7 +2897,7 @@ void wifidb_get_wifi_macfilter_config()
     acl_entry_t *tmp_acl_entry = NULL;
     mac_address_t mac;
     int vap_index;
-
+wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR ENTER\t",__func__, __LINE__);
     g_wifidb = (wifi_db_t*) get_wifidb_obj();
     pcfg = onewifi_ovsdb_table_select_where(g_wifidb->wifidb_sock_path, &table_Wifi_MacFilter_Config, NULL, &count);
     if (pcfg == NULL) {
@@ -2919,8 +2945,9 @@ void wifidb_get_wifi_macfilter_config()
                 str_to_mac_bytes(tmp_mac, mac);
                 memcpy(tmp_acl_entry->mac, mac, sizeof(mac_address_t));
 
-                strncpy(tmp_acl_entry->device_name, pcfg->device_name, strlen(pcfg->device_name)+1);
-                tmp_acl_entry->reason = pcfg->reason;
+                snprintf(tmp_acl_entry->device_name, sizeof(tmp_acl_entry->device_name), "%s", pcfg->device_name);
+                wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR if tmp acl entry\t",__func__, __LINE__);
+		tmp_acl_entry->reason = pcfg->reason;
                 tmp_acl_entry->expiry_time = pcfg->expiry_time;
 
                 hash_map_put(l_rdk_vap_array->acl_map, strdup(tmp_mac), tmp_acl_entry);
@@ -2930,7 +2957,8 @@ void wifidb_get_wifi_macfilter_config()
                 str_to_mac_bytes(tmp_mac, mac);
                 memcpy(tmp_acl_entry->mac, mac, sizeof(mac_address_t));
 
-                strncpy(tmp_acl_entry->device_name, pcfg->device_name, strlen(pcfg->device_name)+1);
+                snprintf(tmp_acl_entry->device_name, sizeof(tmp_acl_entry->device_name), "%s", pcfg->device_name);
+		wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR else tmp acl entry\t",__func__, __LINE__);
                 tmp_acl_entry->reason = pcfg->reason;
                 tmp_acl_entry->expiry_time = pcfg->expiry_time;
             }
@@ -2941,7 +2969,7 @@ void wifidb_get_wifi_macfilter_config()
         }
         pcfg++;
     }
-
+wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR EXIT\t",__func__, __LINE__);
     return;
 }
 
@@ -5731,7 +5759,7 @@ void *start_wifidb_func(void *arg)
     prctl(PR_SET_NAME,  __func__, 0, 0, 0);
 
     g_wifidb->is_db_update_required = false;
-
+wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR ENTER\t",__func__, __LINE__);
     wifiDbDir = opendir(WIFIDB_DIR);
     if(wifiDbDir){
         closedir(wifiDbDir);
@@ -5768,7 +5796,9 @@ void *start_wifidb_func(void *arg)
             strncpy(last_reboot_reason, (char *)data.raw_data.bytes, data.raw_data_len);
             get_bus_descriptor()->bus_data_free_fn(&data);
         } else {
-            get_wifi_last_reboot_reason_psm_value(last_reboot_reason);
+		wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR before get wifi last reboot\t",__func__, __LINE__);
+            get_wifi_last_reboot_reason_psm_value(last_reboot_reason, sizeof(last_reboot_reason));
+	    wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR after get wifi last reboot\t",__func__, __LINE__);
         }
         wifi_util_info_print(WIFI_DB, "%s:%d last_reboot_reason:%s \n", __func__, __LINE__,
             last_reboot_reason);
@@ -5828,6 +5858,7 @@ void *start_wifidb_func(void *arg)
 
     system(cmd);
     wifi_util_info_print(WIFI_DB, "start_wifidb_func done\n");
+    wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR EXIT\t",__func__, __LINE__);
     return NULL;
 }
 
@@ -10052,22 +10083,29 @@ int get_wifi_db_psm_enable_status(bool *wifi_psm_db_enabled)
     return RETURN_OK;
 }
 
-int get_wifi_last_reboot_reason_psm_value(char *last_reboot_reason)
+int get_wifi_last_reboot_reason_psm_value(char *last_reboot_reason, size_t len)
 {
     char *str = NULL;
     char strValue[256] = {0};
     wifi_ccsp_desc_t *p_ccsp_desc = &get_wificcsp_obj()->desc;
-
+wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR ENTER\t",__func__, __LINE__);
+    if (last_reboot_reason == NULL || len == 0) {
+        wifi_util_error_print(WIFI_MGR,"%s:%d Invalid input parameters\n", __func__, __LINE__);
+	wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR last reboot reason null\t",__func__, __LINE__);
+        return RETURN_ERR;
+    }
+wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR after last reboot reason\t",__func__, __LINE__);
     memset(strValue, 0, sizeof(strValue));
     str = p_ccsp_desc->psm_get_value_fn(LAST_REBOOT_REASON_NAMESPACE, strValue, sizeof(strValue));
     if (str != NULL) {
-        strcpy(last_reboot_reason, str);
+        snprintf(last_reboot_reason, len, "%s", str);
+	wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR last reboot reason snprintf\t",__func__, __LINE__);
         wifi_util_dbg_print(WIFI_MGR,"str is %s and last_reboot_reason is %s\n", str, last_reboot_reason);
     } else {
         wifi_util_error_print(WIFI_MGR,"%s:%d last_reboot_reason:%s \r\n", __func__, __LINE__, last_reboot_reason);
         return RETURN_ERR;
     }
-
+wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR EXIT\t",__func__, __LINE__);
     return RETURN_OK;
 }
 
@@ -10080,6 +10118,7 @@ int get_all_param_from_psm_and_set_into_db(void)
     **      if psm-db is false and last reboot reason if not factory-reset,
     **      then update wifi-db with values from psm */
     wifi_util_info_print(WIFI_MGR, "%s \n", __func__);
+    wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR ENTER\t",__func__, __LINE__);
     if (is_device_type_xb7() == true || is_device_type_xb8() == true ||
         is_device_type_vbvxb10() == true || is_device_type_vbvxb9() == true || is_device_type_sercommxb10() == true ||
         is_device_type_scxer10() == true || is_device_type_sr213() == true ||
@@ -10121,7 +10160,9 @@ int get_all_param_from_psm_and_set_into_db(void)
             }
         } else {
             get_wifi_db_psm_enable_status(&wifi_psm_db_enabled);
-            get_wifi_last_reboot_reason_psm_value(last_reboot_reason);
+	    wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR before get last reboot again\t",__func__, __LINE__);
+            get_wifi_last_reboot_reason_psm_value(last_reboot_reason, sizeof(last_reboot_reason));
+	    wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR after get last reboot again\t",__func__, __LINE__);
         }
 
         wifi_util_info_print(WIFI_MGR, "%s psm:%d last_reboot_reason:%s \n", __func__,
@@ -10190,6 +10231,7 @@ int get_all_param_from_psm_and_set_into_db(void)
     init_wifi_global_config();
 
     wifi_util_info_print(WIFI_MGR, "%s Done\n", __func__);
+    wifi_util_dbg_print(WIFI_DB,"%s:%d: MAYUR EXIT\t",__func__, __LINE__);
     return RETURN_OK;
 }
 #endif //ONEWIFI_DB_SUPPORT

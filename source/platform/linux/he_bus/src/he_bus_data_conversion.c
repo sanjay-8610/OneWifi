@@ -107,21 +107,29 @@ uint32_t convert_he_bus_raw_data_to_buffer(he_bus_raw_data_t *p_data, uint8_t *p
     return l_data_len;
 }
 
-uint32_t convert_buffer_to_raw_data(uint8_t *p_cur_data, he_bus_raw_data_t *p_data)
+uint32_t convert_buffer_to_raw_data(uint8_t *p_cur_data, he_bus_raw_data_t *p_data, uint32_t remaining)
 {
     if (p_cur_data == NULL || p_data == NULL) {
         he_bus_core_error_print("%s:%d Invalid input param\r\n", __func__, __LINE__);
         return 0;
     }
     uint32_t l_data_len = 0;
-
+he_bus_core_dbg_print("%s:%d MAYUR ENTER\r\n", __func__, __LINE__);
+    if (remaining < sizeof(p_data->data_type) + sizeof(p_data->raw_data_len)) {
+        he_bus_core_error_print("%s:%d Insufficient data\r\n", __func__, __LINE__);
+        he_bus_core_dbg_print("%s:%d MAYUR remaining < size of \r\n", __func__, __LINE__);
+	return 0;
+    }
+he_bus_core_dbg_print("%s:%d MAYUR after remaining < size of\r\n", __func__, __LINE__);
     memcpy(&p_data->data_type, p_cur_data, sizeof(p_data->data_type));
     p_cur_data += sizeof(p_data->data_type);
     l_data_len += sizeof(p_data->data_type);
+    remaining -= sizeof(p_data->data_type);
 
     memcpy(&p_data->raw_data_len, p_cur_data, sizeof(p_data->raw_data_len));
     p_cur_data += sizeof(p_data->raw_data_len);
     l_data_len += sizeof(p_data->raw_data_len);
+    remaining -= sizeof(p_data->raw_data_len);
 
     if (p_data->data_type == he_bus_data_type_boolean) {
         memcpy(&p_data->raw_data.b, p_cur_data, sizeof(p_data->raw_data.b));
@@ -177,12 +185,19 @@ uint32_t convert_buffer_to_raw_data(uint8_t *p_cur_data, he_bus_raw_data_t *p_da
         l_data_len += sizeof(p_data->raw_data.f64);
     } else if (p_data->raw_data_len != 0) {
         p_data->raw_data.bytes = he_bus_calloc(1, p_data->raw_data_len);
-
+	 he_bus_core_dbg_print("%s:%d MAYUR before raw data bytes\r\n", __func__, __LINE__);
+        if (p_data->raw_data.bytes == NULL) {
+            he_bus_core_error_print("%s:%d raw data allocation failed len:%u\r\n",
+                __func__, __LINE__, p_data->raw_data_len);
+	    he_bus_core_dbg_print("%s:%d MAYUR raw data bytes\r\n", __func__, __LINE__);
+            return 0;
+        }
+he_bus_core_dbg_print("%s:%d MAYUR after raw data bytes\r\n", __func__, __LINE__);
         memcpy(p_data->raw_data.bytes, p_cur_data, p_data->raw_data_len);
         p_cur_data += p_data->raw_data_len;
         l_data_len += p_data->raw_data_len;
     }
-
+he_bus_core_dbg_print("%s:%d MAYUR EXIT\r\n", __func__, __LINE__);
     return l_data_len;
 }
 
@@ -222,7 +237,7 @@ uint32_t convert_he_bus_data_object_to_buffer(uint8_t *tmp, he_bus_data_object_t
     return obj_data_len;
 }
 
-uint32_t convert_buffer_to_bus_data_object(he_bus_data_object_t *p_obj_data, uint8_t *tmp)
+uint32_t convert_buffer_to_bus_data_object(he_bus_data_object_t *p_obj_data, uint8_t *tmp, uint32_t remaining)
 {
     if (tmp == NULL || p_obj_data == NULL) {
         he_bus_core_error_print("%s:%d Invalid input param\r\n", __func__, __LINE__);
@@ -230,15 +245,38 @@ uint32_t convert_buffer_to_bus_data_object(he_bus_data_object_t *p_obj_data, uin
     }
     uint32_t obj_data_len = 0;
     uint32_t raw_data_len;
-
+he_bus_core_dbg_print("%s:%d MAYUR ENTER\r\n", __func__, __LINE__);
+    if (remaining < sizeof(p_obj_data->name_len)) {
+        he_bus_core_error_print("%s:%d Insufficient data\r\n", __func__, __LINE__);
+	he_bus_core_dbg_print("%s:%d MAYUR remaining < again\r\n", __func__, __LINE__);
+        return 0;
+    }
+he_bus_core_dbg_print("%s:%d MAYUR after reamining < again\r\n", __func__, __LINE__);
     memcpy(&p_obj_data->name_len, tmp, sizeof(p_obj_data->name_len));
     tmp += sizeof(p_obj_data->name_len);
     obj_data_len += sizeof(p_obj_data->name_len);
-
+    remaining -= sizeof(p_obj_data->name_len);
+he_bus_core_dbg_print("%s:%d MAYUR before p_obj_data name len\r\n", __func__, __LINE__);
+    if (p_obj_data->name_len == 0 || p_obj_data->name_len > HE_BUS_MAX_NAME_LENGTH ||
+        remaining < p_obj_data->name_len) {
+            he_bus_core_error_print("%s:%d Insufficient data\r\n", __func__, __LINE__);
+	    he_bus_core_dbg_print("%s:%d MAYUR p_obj_data name len\r\n", __func__, __LINE__);
+            return 0;
+    }
+he_bus_core_dbg_print("%s:%d MAYUR after p_obj_data name len\r\n", __func__, __LINE__);
     strncpy(p_obj_data->name, (char *)tmp, p_obj_data->name_len);
+    p_obj_data->name[p_obj_data->name_len - 1] = '\0';
     tmp += p_obj_data->name_len;
     obj_data_len += p_obj_data->name_len;
-
+    remaining -= p_obj_data->name_len;
+he_bus_core_dbg_print("%s:%d MAYUR before remaining < 3rd time\r\n", __func__, __LINE__);
+    if (remaining < sizeof(p_obj_data->msg_sub_type) + sizeof(p_obj_data->is_data_set) +
+        sizeof(p_obj_data->status)) {
+        he_bus_core_error_print("%s:%d Insufficient data\r\n", __func__, __LINE__);
+	he_bus_core_dbg_print("%s:%d MAYUR remaining < 3rd time\r\n", __func__, __LINE__);
+        return 0;
+    }
+he_bus_core_dbg_print("%s:%d MAYUR after remaining < 3rd\r\n", __func__, __LINE__);
     memcpy(&p_obj_data->msg_sub_type, tmp, sizeof(p_obj_data->msg_sub_type));
     tmp += sizeof(p_obj_data->msg_sub_type);
     obj_data_len += sizeof(p_obj_data->msg_sub_type);
@@ -251,10 +289,17 @@ uint32_t convert_buffer_to_bus_data_object(he_bus_data_object_t *p_obj_data, uin
     tmp += sizeof(p_obj_data->status);
     obj_data_len += sizeof(p_obj_data->status);
 
-    raw_data_len = convert_buffer_to_raw_data(tmp, &p_obj_data->data);
+    raw_data_len = convert_buffer_to_raw_data(tmp, &p_obj_data->data, remaining);
+    he_bus_core_dbg_print("%s:%d MAYUR before raw data len\r\n", __func__, __LINE__);
+    if (raw_data_len == 0) {
+        he_bus_core_error_print("%s:%d Insufficient data\r\n", __func__, __LINE__);
+	he_bus_core_dbg_print("%s:%d MAYUR raw data len\r\n", __func__, __LINE__);
+        return 0;
+    }
+he_bus_core_dbg_print("%s:%d MAYUR after raw data len\r\n", __func__, __LINE__);
     tmp += raw_data_len;
     obj_data_len += raw_data_len;
-
+he_bus_core_dbg_print("%s:%d MAYUR EXIT\r\n", __func__, __LINE__);
     return obj_data_len;
 }
 
@@ -365,15 +410,19 @@ he_bus_error_t convert_buffer_to_bus_raw_msg_data(he_bus_raw_data_msg_t *raw_dat
     uint8_t *tmp = input_data->buff;
     uint32_t buff_len = 0;
     uint32_t obj_len;
-
+he_bus_core_dbg_print("%s:%d MAYUR ENTER\r\n", __func__, __LINE__);
     if (input_data == NULL || raw_data == NULL) {
         he_bus_core_error_print("%s:%d Invalid input param\r\n", __func__, __LINE__);
         return he_bus_error_invalid_input;
     } else if (tmp == NULL || input_data->buff_len == 0) {
         he_bus_core_error_print("%s:%d Raw data not found\r\n", __func__, __LINE__);
         return he_bus_error_invalid_input;
+    } else if (input_data->buff_len < sizeof(raw_data->bus_msg_identity) +
+        sizeof(raw_data->total_raw_msg_len) + sizeof(raw_data->component_name_len)) {
+	    he_bus_core_dbg_print("%s:%d MAYUR else if condition\r\n", __func__, __LINE__);
+        return he_bus_error_invalid_input;
     }
-
+he_bus_core_dbg_print("%s:%d MAYUR after input data null condition\r\n", __func__, __LINE__);
     he_bus_core_info_print("%s:%d recv raw data len:%d\r\n", __func__, __LINE__,
         input_data->buff_len);
 
@@ -388,8 +437,18 @@ he_bus_error_t convert_buffer_to_bus_raw_msg_data(he_bus_raw_data_msg_t *raw_dat
     memcpy(&raw_data->component_name_len, tmp, sizeof(raw_data->component_name_len));
     tmp += sizeof(raw_data->component_name_len);
     buff_len += sizeof(raw_data->component_name_len);
-
+he_bus_core_dbg_print("%s:%d MAYUR before raw data component name len\r\n", __func__, __LINE__);
+    if (raw_data->component_name_len == 0 ||
+        raw_data->component_name_len > HE_BUS_MAX_NAME_LENGTH ||
+        input_data->buff_len < buff_len ||
+        input_data->buff_len - buff_len < raw_data->component_name_len +
+        sizeof(raw_data->msg_type) + sizeof(raw_data->num_of_obj)) {
+	    he_bus_core_dbg_print("%s:%d MAYUR raw data component name len\r\n", __func__, __LINE__);
+        return he_bus_error_invalid_input;
+    }
+he_bus_core_dbg_print("%s:%d MAYUR after raw data component name len\r\n", __func__, __LINE__);
     strncpy(raw_data->component_name, (char *)tmp, raw_data->component_name_len);
+    raw_data->component_name[raw_data->component_name_len - 1] = '\0';
     tmp += raw_data->component_name_len;
     buff_len += raw_data->component_name_len;
 
@@ -405,7 +464,15 @@ he_bus_error_t convert_buffer_to_bus_raw_msg_data(he_bus_raw_data_msg_t *raw_dat
 
     if (raw_data->num_of_obj != 0) {
 
-        obj_len = convert_buffer_to_bus_data_object(&raw_data->data_obj, tmp);
+        obj_len = convert_buffer_to_bus_data_object(&raw_data->data_obj, tmp, input_data->buff_len - buff_len);
+he_bus_core_dbg_print("%s:%d MAYUR before obj len\r\n", __func__, __LINE__);
+        if (obj_len == 0) {
+            he_bus_core_error_print("%s:%d Insufficient data\r\n", __func__, __LINE__);
+            raw_data->num_of_obj = 0;
+	    he_bus_core_dbg_print("%s:%d MAYUR obj len\r\n", __func__, __LINE__);
+            return he_bus_error_invalid_input;
+        }
+he_bus_core_dbg_print("%s:%d MAYUR after obj len\r\n", __func__, __LINE__);
         he_bus_data_object_retain(&raw_data->data_obj);
         tmp += obj_len;
         buff_len += obj_len;
@@ -418,7 +485,14 @@ he_bus_error_t convert_buffer_to_bus_raw_msg_data(he_bus_raw_data_msg_t *raw_dat
             HE_BUS_CHECK_NULL_WITH_RC(l_obj, he_bus_error_out_of_resources);
             l_obj->next_data = NULL;
 
-            obj_len = convert_buffer_to_bus_data_object(l_obj, tmp);
+            obj_len = convert_buffer_to_bus_data_object(l_obj, tmp, input_data->buff_len - buff_len);
+
+            if (obj_len == 0) {
+                he_bus_core_error_print("%s:%d Insufficient data\r\n", __func__, __LINE__);
+                he_bus_free(l_obj);
+                return he_bus_error_invalid_input;
+            }
+
             tmp += obj_len;
             buff_len += obj_len;
 
@@ -436,7 +510,7 @@ he_bus_error_t convert_buffer_to_bus_raw_msg_data(he_bus_raw_data_msg_t *raw_dat
         raw_data->component_name, raw_data->num_of_obj);
     he_bus_core_info_print("%s:%d recv buff data len:%d, actual len:%d\r\n", __func__, __LINE__,
         buff_len, raw_data->total_raw_msg_len);
-
+he_bus_core_dbg_print("%s:%d MAYUR EXIT\r\n", __func__, __LINE__);
     return he_bus_error_success;
 }
 
@@ -560,7 +634,7 @@ he_bus_error_t process_bus_sub_event(he_bus_handle_t handle, int socket_fd, char
 {
     subscription_element_t *p_sub_data;
     sub_payload_data_t sub_recv_data;
-
+            he_bus_core_dbg_print("%s:%d MAYUR ENTER\r\n", __func__, __LINE__);
     if (handle == NULL || handle->root_element == NULL || p_obj_data == NULL ||
         p_obj_data->name_len == 0) {
         he_bus_core_error_print("%s:%d Node root element or object name is NULL - msg from:%s\r\n",
@@ -596,6 +670,17 @@ he_bus_error_t process_bus_sub_event(he_bus_handle_t handle, int socket_fd, char
             get_client_broadcast_fd(handle, comp_name, &socket_fd);
             p_sub_data->socket_fd = socket_fd;
             if (p_obj_data->data.data_type == he_bus_data_type_bytes) {
+		                he_bus_core_dbg_print("%s:%d MAYUR before raw data len\r\n", __func__, __LINE__);
+                if (p_obj_data->data.raw_data_len > sizeof(sub_payload_data_t)) {
+                    ELM_UNLOCK(node->element_mutex);
+                    he_bus_core_error_print("%s:%d wrong sub action raw data length:%u for %s\r\n",
+                        __func__, __LINE__, p_obj_data->data.raw_data_len, p_obj_data->name);
+		                he_bus_core_dbg_print("%s:%d MAYUR raw data len\r\n", __func__,
+                __LINE__);
+                    return he_bus_error_invalid_input;
+                }
+            he_bus_core_dbg_print("%s:%d MAYUR after raw data len\r\n", __func__,
+                __LINE__);
                 memcpy(&sub_recv_data, p_obj_data->data.raw_data.bytes,
                     p_obj_data->data.raw_data_len);
                 p_sub_data->action = sub_recv_data.action;
@@ -623,7 +708,8 @@ he_bus_error_t process_bus_sub_event(he_bus_handle_t handle, int socket_fd, char
         }
         ELM_UNLOCK(node->element_mutex);
     }
-
+            he_bus_core_dbg_print("%s:%d MAYUR EXIT\r\n", __func__,
+                __LINE__);
     return he_bus_error_success;
 }
 

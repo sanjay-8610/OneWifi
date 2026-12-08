@@ -32,11 +32,6 @@
 #include "ieee80211.h"
 #include "misc.h"
 #include "util.h"
-#ifdef CMWIFI_RDKB
-#define FILE_SYSTEM_UPTIME         "/var/systemUptime.txt"
-#else
-#define FILE_SYSTEM_UPTIME         "/tmp/systemUptime.txt"
-#endif
 #define ONEWIFI_FR_FLAG  "/nvram/wifi/onewifi_factory_reset_flag"
 #include "run_qmgr.h"
 #define EASYMESH_OFF_FLAG "/nvram/rdkb_user_easymesh_off"
@@ -432,19 +427,20 @@ int init_wifi_global_config(void)
 
 unsigned int get_Uptime(void)
 {
-    char cmd[BUF_SIZE] = {0};
     FILE *fp = NULL;
     unsigned int upSecs = 0;
-    snprintf(cmd, sizeof(cmd), "/bin/cat /proc/uptime > %s", FILE_SYSTEM_UPTIME);
-    system(cmd);
-    fp = fopen(FILE_SYSTEM_UPTIME, "r");
+
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR ENTER\n", __FUNCTION__, __LINE__);
+    fp = popen("/bin/cat /proc/uptime", "r");
     if (fp != NULL) {
         if (fscanf(fp, "%u", &upSecs) != 1) {
             wifi_util_error_print(WIFI_CTRL,"%s : failed to read uptime\n", __FUNCTION__);
         }
         wifi_util_dbg_print(WIFI_CTRL,"%s : upSecs=%u ......\n", __FUNCTION__, upSecs);
-        fclose(fp);
+	wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR befor close\n", __FUNCTION__, __LINE__);
+        pclose(fp);
     }
+    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR EXIT\n", __FUNCTION__, __LINE__);
     return upSecs;
 }
 
@@ -1216,8 +1212,20 @@ int sta_connection_status(int apIndex, wifi_bss_info_t *bss_dev, wifi_station_st
 int mgmt_wifi_frame_recv(int ap_index, wifi_frame_t *frame)
 {
     frame_data_t wifi_mgmt_frame;
-
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR ENTER\n", __func__, __LINE__);
     memset(&wifi_mgmt_frame, 0, sizeof(wifi_mgmt_frame));
+    if (frame == NULL) {
+        wifi_util_dbg_print(WIFI_CTRL, "%s:%d Invalid frame pointer\n", __func__, __LINE__);
+	wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR frame NULL condition\n", __func__, __LINE__);
+        return RETURN_ERR;
+    }
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before frame len condition\n", __func__, __LINE__);
+    if ((frame->len > 0) && (!frame->data)) {
+        wifi_util_dbg_print(WIFI_CTRL, "%s:%d Invalid frame data pointer for len: %d\n", __func__, __LINE__, frame->len);
+	wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR frame len condition\n", __func__, __LINE__);
+        return RETURN_ERR;
+    }
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR after frame len condition\n", __func__, __LINE__);
     wifi_mgmt_frame.frame.ap_index = ap_index;
     memcpy(wifi_mgmt_frame.frame.sta_mac, frame->sta_mac, sizeof(mac_address_t));
     wifi_mgmt_frame.frame.type = frame->type;
@@ -1226,12 +1234,19 @@ int mgmt_wifi_frame_recv(int ap_index, wifi_frame_t *frame)
     wifi_mgmt_frame.frame.phy_rate = frame->phy_rate;
     wifi_mgmt_frame.frame.token = frame->token;
     wifi_mgmt_frame.frame.recv_freq = frame->recv_freq;
+    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before max frame size condition\n", __func__, __LINE__);
+    if (frame->len > MAX_FRAME_SZ) {
+        wifi_util_dbg_print(WIFI_CTRL,"%s:%d Received frame len: %d, more than allowed allocation\n", __func__, __LINE__, frame->len);
+        wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR frame len > max frame size condition \n", __func__, __LINE__);
+	return RETURN_ERR;
+    }
+    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR after max frame size condition\n", __func__, __LINE__);
     wifi_mgmt_frame.frame.len = frame->len;
     memcpy(wifi_mgmt_frame.data, frame->data, frame->len);
 
     //In side this API we have allocate memory and send it to control queue
-    push_event_to_ctrl_queue((frame_data_t *)&wifi_mgmt_frame, (sizeof(wifi_mgmt_frame) + frame->len), wifi_event_type_hal_ind, wifi_event_hal_mgmt_frames, NULL);
-
+    push_event_to_ctrl_queue(&wifi_mgmt_frame, sizeof(wifi_mgmt_frame), wifi_event_type_hal_ind, wifi_event_hal_mgmt_frames, NULL);
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR EXIT\n", __func__, __LINE__);
     return RETURN_OK;
 }
 #else
@@ -1361,20 +1376,54 @@ void get_gas_init_frame_evt_params(uint8_t *frame, uint32_t len, frame_data_t *m
 {
     unsigned short query_len, *pquery_len;
     unsigned char *query_req;
+    unsigned char *frame_end = frame + len;
     wifi_advertisementProtoElement_t *adv_proto_elem;
     wifi_advertisementProtoTuple_t *adv_tuple;
     const char dpp_oui[3] = {0x50, 0x6f, 0x9a};
     wifi_gasInitialRequestFrame_t *pgas_req = (wifi_gasInitialRequestFrame_t *)frame;
-
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR ENTER\n", __func__, __LINE__);
     adv_proto_elem = &pgas_req->proto_elem;
     adv_tuple = &adv_proto_elem->proto_tuple;
 
     wifi_util_dbg_print(WIFI_CTRL,"%s:%d: advertisement proto element id:%d length:%d\n", __func__, __LINE__, adv_proto_elem->id, adv_proto_elem->len);
 
-    pquery_len = (unsigned short*)((unsigned char *)&adv_proto_elem->proto_tuple + adv_proto_elem->len);
-    query_len = *pquery_len;
-    query_req = (unsigned char *)((unsigned char *)pquery_len + sizeof(unsigned short));
+    unsigned char *proto_tuple_ptr;
+    size_t remaining_len;
 
+    proto_tuple_ptr = (unsigned char *)&adv_proto_elem->proto_tuple;
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before proto_tuple ptr\n", __func__, __LINE__);
+    if (proto_tuple_ptr > frame_end) {
+        wifi_util_dbg_print(WIFI_CTRL, "%s:%d: Invalid GAS initial request frame\n", __func__, __LINE__);
+        wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR proto tuple ptr\n", __func__, __LINE__);
+	return;
+    }
+
+    remaining_len = frame_end - proto_tuple_ptr;
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before remaining len <\n", __func__, __LINE__);
+    if (remaining_len < adv_proto_elem->len + sizeof(query_len)) {
+        wifi_util_dbg_print(WIFI_CTRL, "%s:%d: Invalid GAS initial request frame, query_len field out of bounds\n", __func__, __LINE__);
+         wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR remaining len <\n", __func__, __LINE__);
+	return;
+    }
+
+    pquery_len = (unsigned short *)(proto_tuple_ptr + adv_proto_elem->len);
+
+    memcpy(&query_len, pquery_len, sizeof(query_len));
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before query len >\n", __func__, __LINE__);
+    if ((size_t)query_len > MAX_FRAME_SZ) {
+        wifi_util_dbg_print(WIFI_CTRL, "%s:%d: Invalid GAS initial request frame, query length exceeds max frame size\n", __func__, __LINE__);
+         wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR query len >\n", __func__, __LINE__);
+	return;
+    }
+
+    query_req = (unsigned char *)pquery_len + sizeof(query_len);
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before frame end - query req\n", __func__, __LINE__);
+    if ((size_t)(frame_end - query_req) < (size_t)query_len) {
+        wifi_util_dbg_print(WIFI_CTRL, "%s:%d: Invalid GAS initial request frame, query length exceeds frame length\n", __func__, __LINE__);
+        wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR frame end - query req\n", __func__, __LINE__);
+	return;
+    }
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR after frame end - query req\n", __func__, __LINE__);
     switch (adv_tuple->adv_proto_id) {
 
         case wifi_adv_proto_id_vendor_specific:
@@ -1400,6 +1449,7 @@ void get_gas_init_frame_evt_params(uint8_t *frame, uint32_t len, frame_data_t *m
         default:
             break;
     }
+    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR EXIT\n", __func__, __LINE__);
 }
 
 void get_action_frame_evt_params(uint8_t *frame, uint32_t len, frame_data_t *mgmt_frame, wifi_event_subtype_t *evt_subtype)

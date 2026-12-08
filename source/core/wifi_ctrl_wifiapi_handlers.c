@@ -335,7 +335,13 @@ static void wifiapi_handle_start_neighbor_scan(char **args, unsigned int num_arg
     vap_index = atoi(args[1]);
     scan_mode = atoi(args[2]);
     dwell_time = atoi(args[3]);
-
+ wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR ENTER\n", __func__, __LINE__);
+    if (vap_index < 0 || vap_index >= MAX_VAP) {
+        snprintf(result_buf, result_buf_size, "Invalid vap index %d\n", vap_index);
+	 wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR vap index condition\n", __func__, __LINE__);
+        return;
+    }
+ wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR after vap index condition\n", __func__, __LINE__);
     for (i = 4; i < num_args; i++) {
         channels[chan_num] = atoi(args[i]);
         chan_num++;
@@ -346,7 +352,7 @@ static void wifiapi_handle_start_neighbor_scan(char **args, unsigned int num_arg
         snprintf(result_buf, result_buf_size, "Failed to start neighbor scan\n");
         return;
     }
-
+ wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR EXIT\n", __func__, __LINE__);
     snprintf(result_buf, result_buf_size, "%s: OK", args[0]);
 }
 
@@ -495,7 +501,13 @@ static void wifiapi_handle_hal_get_radio_temperature(char **args, unsigned int n
     wifi_monitor_t *mon_data = (wifi_monitor_t *)get_wifi_monitor();
     wifi_radioTemperature_t *radioTemperatureStats = NULL;
     wifi_radio_operationParam_t* radioOperation = NULL;
-
+ wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR ENTER\n", __func__, __LINE__);
+    if ((radio_index < 0) || (radio_index >= (INT)getNumberRadios())) {
+        snprintf(result_buf, result_buf_size, "%s:%d Invalid radio index : %d\n", __func__,__LINE__, radio_index);
+         wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR radio index\n", __func__, __LINE__);
+	return;
+    }
+ wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR after radio index\n", __func__, __LINE__);
     if (mon_data->radio_presence[radio_index] == false) {
         snprintf(result_buf, result_buf_size, "%s:%d radio_presence is false for radio : %d\n", __func__,__LINE__, radio_index);
         return;
@@ -531,7 +543,7 @@ static void wifiapi_handle_hal_get_radio_temperature(char **args, unsigned int n
         free(radioTemperatureStats);
         radioTemperatureStats = NULL;
     }
-
+ wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR EXIT\n", __func__, __LINE__);
 }
 
 static void wifiapi_handle_get_radio_channel_stats(char **args, unsigned int num_args,
@@ -687,7 +699,8 @@ void process_wifiapi_command(char *command, unsigned int len)
     wifi_mgr_t *mgr = (wifi_mgr_t *)get_wifimgr_obj();
     wifi_ctrl_t *ctrl = (wifi_ctrl_t *)get_wifictrl_obj();
     FILE *json_file;
-    long fsize;
+    struct stat st;
+    size_t bytes_read;
     char *raw = NULL;
     wifi_vap_info_map_t *vap_map;
     rdk_wifi_radio_t *radio;
@@ -695,7 +708,7 @@ void process_wifiapi_command(char *command, unsigned int len)
 #ifndef LINUX_VM_PORT
     rdk_wifi_vap_info_t *rdk_vap_info;
 #endif
-    
+    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR ENTER\n", __func__, __LINE__);
     memset(input, 0, 1024);
     memcpy(input, command, len);
     str = strtok_r(input, " ", &saveptr);
@@ -742,24 +755,39 @@ void process_wifiapi_command(char *command, unsigned int len)
             sprintf(buff, "%s: failed to open file '%s'", args[0], args[2]);
             goto publish;
         }
-        fseek(json_file, 0, SEEK_END);
-        fsize = ftell(json_file);
-        fseek(json_file, 0, SEEK_SET);
-        if (fsize == 0) {
-            sprintf(buff, "%s: Invalid content size (0). file '%s'", args[0], args[2]);
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before fstat json\n", __func__, __LINE__);
+        if (fstat(fileno(json_file), &st) != 0 || !S_ISREG(st.st_mode)) {
+            snprintf(buff, sizeof(buff), "%s: invalid input file type '%s'", args[0], args[2]);
             fclose(json_file);
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR json file close\n", __func__, __LINE__);
             goto publish;
         }
-        raw = malloc(fsize + 1);
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before st st size\n", __func__, __LINE__);
+        if (st.st_size <= 0) {
+            snprintf(buff, sizeof(buff), "%s: invalid content size (%ld). file '%s'", args[0], (long)st.st_size, args[2]);
+            fclose(json_file);
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR json file close again\n", __func__, __LINE__);
+            goto publish;
+        }
+
+        raw = malloc((size_t)st.st_size + 1);
         if(raw == NULL) {
             sprintf(buff, "%s: failed to allocate memory", args[0]);
             fclose(json_file);
             goto publish;
         }
-        fread(raw, fsize, 1, json_file);
-        fclose(json_file);
-        raw[fsize] = '\0';
+        memset(raw, 0, (size_t)st.st_size + 1);
 
+        bytes_read = fread(raw,1, (size_t)st.st_size, json_file);
+        fclose(json_file);
+	wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before bytes read condition\n", __func__, __LINE__);
+        if (bytes_read != (size_t)st.st_size) {
+            snprintf(buff, sizeof(buff), "%s: failed to read complete file '%s'", args[0], args[2]);
+            wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR bytes read condition\n", __func__, __LINE__);
+	    goto publish;
+        }
+        raw[bytes_read] = '\0';
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR after bytes read condition\n", __func__, __LINE__);
         //webconfig decode
         config = &ctrl->webconfig;
 
@@ -821,24 +849,39 @@ void process_wifiapi_command(char *command, unsigned int len)
             sprintf(buff, "%s: failed to open file '%s'", args[0], args[2]);
             goto publish;
         }
-        fseek(json_file, 0, SEEK_END);
-        fsize = ftell(json_file);
-        fseek(json_file, 0, SEEK_SET);
-        if (fsize == 0) {
-            sprintf(buff, "%s: Invalid content size (0). file '%s'", args[0], args[2]);
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before fstat again\n", __func__, __LINE__);
+        if (fstat(fileno(json_file), &st) != 0 || !S_ISREG(st.st_mode)) {
+            snprintf(buff, sizeof(buff), "%s: invalid input file type '%s'", args[0], args[2]);
             fclose(json_file);
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR json file close 3rd time\n", __func__, __LINE__);
             goto publish;
         }
-        raw = malloc(fsize + 1);
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before st st size again\n", __func__, __LINE__);
+        if (st.st_size <= 0) {
+            snprintf(buff, sizeof(buff), "%s: invalid content size (%ld). file '%s'", args[0], (long)st.st_size, args[2]);
+            fclose(json_file);
+	     wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR json file close 4th time\n", __func__, __LINE__);
+            goto publish;
+        }
+
+        raw = malloc((size_t)st.st_size + 1);
         if(raw == NULL) {
             sprintf(buff, "%s: failed to allocate memory", args[0]);
             fclose(json_file);
             goto publish;
         }
-        fread(raw, fsize, 1, json_file);
-        fclose(json_file);
-        raw[fsize] = '\0';
+        memset(raw, 0, (size_t)st.st_size + 1);
 
+        bytes_read = fread(raw, 1, (size_t)st.st_size, json_file);
+        fclose(json_file);
+	wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before bytes read again\n", __func__, __LINE__);
+        if (bytes_read != (size_t)st.st_size) {
+            snprintf(buff, sizeof(buff), "%s: failed to read complete file '%s'", args[0], args[2]);
+	    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR bytes read again\n", __func__, __LINE__);
+            goto publish;
+        }
+        raw[bytes_read] = '\0';
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR after bytes read again\n", __func__, __LINE__);
         //webconfig decode
         config = &ctrl->webconfig;
 
@@ -1001,7 +1044,7 @@ void process_wifiapi_command(char *command, unsigned int len)
             if (idx >= sizeof(buff)) goto publish;
         }
     }
-
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR EXIT without publish\n", __func__, __LINE__);
 publish:
     ctrl->wifiapi.result = buff;
     wifiapi_result_publish();
@@ -1011,5 +1054,6 @@ publish:
     webconfig_data_free(data);
     free(data);
     data = NULL;
+    wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR EXIT with publish\n", __func__, __LINE__);
     return;
 }

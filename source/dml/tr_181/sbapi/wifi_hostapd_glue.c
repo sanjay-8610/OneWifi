@@ -107,7 +107,7 @@ void greylist_cache_timeout (struct hostapd_data *hapd)
 {
 
     FILE *fptr;
-    char date[10] = {0}, get_time[10] = {0}, mac[18] = {0};
+    char date[11] = {0}, get_time[10] = {0}, mac[18] = {0};
     char buffer1[26] = {0}, time_buf[26] = {0};
     struct tm time1, time2;
     time_t newtime;
@@ -117,21 +117,25 @@ void greylist_cache_timeout (struct hostapd_data *hapd)
     struct greylist_mac *mac_data;
     u32 timeleft=0;
     u32 timeout=TWENTYFOUR_HR_IN_SEC;
-
+       wpa_printf(MSG_DEBUG, "%s %d MAYUR ENTER\n",__func__, __LINE__);
     /* Open the file to get the list of greylisted mac*/
     if ((fptr = fopen("/nvram/greylist_mac.txt", "r")) == NULL) {
         wpa_printf(MSG_DEBUG,"No such file, no greylist client\n");
         return;
     }
     /* Read each mac from the file and add the mac to the greylist*/
-    while ((fscanf(fptr, "%s %s %s %d", date, get_time, mac, &index)) == 4) {  // Read the time and mac from the file
+    wpa_printf(MSG_DEBUG, "%s %d MAYUR before while fscanf\n",__func__, __LINE__);
+    while ((fscanf(fptr, "%10s %9s %17s %d", date, get_time, mac, &index)) == 4) {  // Read the time and mac from the file
         mac_data = os_zalloc(sizeof(*mac_data));
+	wpa_printf(MSG_DEBUG, "%s %d MAYUR while fscanf loop",__func__, __LINE__);
         if (mac_data == NULL) {
             wpa_printf(MSG_DEBUG, "unable to allocate memory "
                     "failed");
             fclose(fptr);
+	    wpa_printf(MSG_DEBUG, "%s %d MAYUR mac_data is NULL\n",__func__, __LINE__);
             return;
         }
+	wpa_printf(MSG_DEBUG, "%s %d MAYUR after while fscanf loop",__func__, __LINE__);
         timeleft = 0;
         timeout = TWENTYFOUR_HR_IN_SEC;
         os_memcpy(mac_data->mac,mac,sizeof(mac));
@@ -160,6 +164,7 @@ void greylist_cache_timeout (struct hostapd_data *hapd)
         eloop_register_timeout(timeout, 0, wifi_del_mac_handler, mac_data, hapd); //start the timer for the client mac
     }
     fclose(fptr);
+    wpa_printf(MSG_DEBUG, "%s %d MAYUR EXIT\n",__func__, __LINE__);
     return;
 }
 #endif //FEATURE_SUPPORT_RADIUSGREYLIST

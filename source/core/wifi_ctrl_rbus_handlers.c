@@ -2537,9 +2537,11 @@ static void frame_802_11_injector_Handler(char *event_name, bus_data_prop_t *p_d
 
     wifi_util_dbg_print(WIFI_CTRL, "%s:%d Recvd Event\n", __func__, __LINE__);
 
-    if (p_data->value.data_type != bus_data_type_bytes) {
-        wifi_util_error_print(WIFI_CTRL, "%s:%d: event:%s Unsupported data type:%x\n", __func__,
-            __LINE__, event_name, p_data->value.data_type);
+    wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR ENTER \n", __func__, __LINE__);
+    if ((p_data == NULL) || (p_data->value.data_type != bus_data_type_bytes)) {
+        wifi_util_error_print(WIFI_CTRL, "%s:%d: event:%s NULL payload or Unsupported data type\n", __func__,
+            __LINE__, event_name);
+	wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR pdata NULL condition \n", __func__, __LINE__);
         return;
     }
 
@@ -2547,6 +2549,32 @@ static void frame_802_11_injector_Handler(char *event_name, bus_data_prop_t *p_d
     data_ptr = (frame_data_t *)p_data->value.raw_data.bytes;
 
     if (data_ptr != NULL && len != 0) {
+        size_t frame_hdr_len = sizeof(frame_data_t) - MAX_FRAME_SZ;
+        size_t payload_len;
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before len < frame hdr len\n", __func__, __LINE__);
+        if (len < frame_hdr_len) {
+            wifi_util_error_print(WIFI_CTRL, "%s:%d invalid frame blob len:%u\n",
+                __func__, __LINE__, len);
+	     wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR len < frame hdr len\n", __func__, __LINE__);
+            return;
+        }
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before MAX_FRAME SZ\n", __func__, __LINE__);
+        if (data_ptr->frame.len > MAX_FRAME_SZ) {
+            wifi_util_error_print(WIFI_CTRL, "%s:%d frame.len too large:%u\n",
+                __func__, __LINE__, data_ptr->frame.len);
+             wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR MAX FRAME SZ\n", __func__, __LINE__);
+	    return;
+        }
+
+        payload_len = len - frame_hdr_len;
+	wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR before payload len\n", __func__, __LINE__);
+        if ((size_t)data_ptr->frame.len > payload_len) {
+            wifi_util_error_print(WIFI_CTRL, "%s:%d frame.len:%u exceeds payload:%zu\n",
+                __func__, __LINE__, data_ptr->frame.len, payload_len);
+             wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR payload len\n", __func__, __LINE__);
+	    return;
+        }
+wifi_util_dbg_print(WIFI_CTRL,"%s %d: MAYUR after payload len\n", __func__, __LINE__);
         memcpy((uint8_t *)&frame_data.frame.sta_mac, (uint8_t *)&data_ptr->frame.sta_mac,
             sizeof(mac_address_t));
         frame_data.frame.ap_index = data_ptr->frame.ap_index;
@@ -2578,6 +2606,7 @@ static void frame_802_11_injector_Handler(char *event_name, bus_data_prop_t *p_d
 #endif
 #endif
     }
+    wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR EXIT \n", __func__, __LINE__);
 }
 
 static void wps_test_event_receive_handler(char *event_name, bus_data_prop_t *p_data, void *userData)
@@ -4479,10 +4508,20 @@ bus_error_t get_client_assoc_request_multi(char const* methodName, bus_data_prop
     pTmp = inParams->value.raw_data.bytes;
     len = inParams->value.raw_data_len;
 
+    wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR ENTER \n", __func__, __LINE__);
+
     if(pTmp == NULL || inParams->value.data_type != bus_data_type_bytes) {
         wifi_util_error_print(WIFI_CTRL,"%s:%d object not found:0x%x for vap_index:\r\n",
             __func__, __LINE__, inParams->value.data_type);
         return bus_error_destination_not_found;
+    }
+
+    if (len > sizeof(mac_addr)) {
+        wifi_util_error_print(WIFI_CTRL,
+            "%s:%d invalid input length %u for client assoc request, expected %u\r\n",
+            __func__, __LINE__, len, sizeof(mac_addr));
+	wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR len condtion \n", __func__, __LINE__);
+        return bus_error_invalid_input;
     }
 
     memcpy(&mac_addr, pTmp, len);
@@ -4542,6 +4581,7 @@ bus_error_t get_client_assoc_request_multi(char const* methodName, bus_data_prop
     if (outParams->value.raw_data.bytes == NULL) {
         wifi_util_info_print(WIFI_CTRL, "%s %d output bytes were NULL\n", __func__, __LINE__);
     }
+    wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR EXIT \n", __func__, __LINE__);
     return bus_error_success;
 }
 
@@ -4553,6 +4593,7 @@ bus_error_t send_action_frame(char *name, raw_data_t *p_data, bus_user_data_t *u
     unsigned int idx = 0;
     int ret;
     unsigned int num_of_radios = getNumberRadios();
+wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR ENTER \n", __func__, __LINE__);
 
     if (!name) {
         wifi_util_error_print(WIFI_CTRL, "%s:%d property name is not found\r\n", __FUNCTION__,
@@ -4560,10 +4601,25 @@ bus_error_t send_action_frame(char *name, raw_data_t *p_data, bus_user_data_t *u
         return bus_error_element_name_missing;
     }
 
-    pTmp = (char *)p_data->raw_data.bytes;
-    if ((p_data->data_type != bus_data_type_bytes) || (pTmp == NULL)) {
+    if (p_data == NULL) {
+        wifi_util_error_print(WIFI_CTRL, "%s:%d: event:%s NULL payload\n",
+            __func__, __LINE__, name);
+	wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR pdata NULL condition \n", __func__, __LINE__);
+        return bus_error_invalid_input;
+    }
+
+    if ((p_data->data_type != bus_data_type_bytes)) {
         wifi_util_error_print(WIFI_CTRL, "%s:%d wrong bus data_type:%x\n", __func__, __LINE__,
             p_data->data_type);
+	wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR pdata type condition \n", __func__, __LINE__);
+        return bus_error_invalid_input;
+    }
+
+    pTmp = (char *)p_data->raw_data.bytes;
+    if (pTmp == NULL) {
+        wifi_util_error_print(WIFI_CTRL, "%s:%d: event:%s NULL payload\n",
+            __func__, __LINE__, name);
+	wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR pTMP null condition \n", __func__, __LINE__);
         return bus_error_invalid_input;
     }
 
@@ -4574,9 +4630,16 @@ bus_error_t send_action_frame(char *name, raw_data_t *p_data, bus_user_data_t *u
     }
 
     len = p_data->raw_data_len;
+    if (len <= sizeof(action_frame_params_t) ||
+         len - sizeof(action_frame_params_t) > MAX_FRAME_SZ) {
+        wifi_util_error_print(WIFI_CTRL, "%s:%d invalid frame payload len:%u\r\n", __func__, __LINE__, len);
+	wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR len is less than action \n", __func__, __LINE__);
+        return bus_error_invalid_input;
+    }
+
     push_event_to_ctrl_queue((char *)pTmp, len, wifi_event_type_command,
         wifi_event_type_send_action_frame, NULL);
-
+wifi_util_dbg_print(WIFI_CTRL, "%s:%d: MAYUR EXIT \n", __func__, __LINE__);
     return bus_error_success;
 }
 
